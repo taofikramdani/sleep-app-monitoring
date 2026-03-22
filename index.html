@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sleep Monitor - Optimalkan Istirahat Anda</title>
+    <meta name="description" content="Aplikasi monitoring dan analisis pola tidur untuk kesehatan yang lebih baik">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            black: '#0F172A', // Slate 900
+                            gray: '#1E293B',  // Slate 800
+                            light: '#F8FAFC', // Slate 50
+                            primary: '#3B82F6', // Blue 500
+                            danger: '#EF4444', // Red 500
+                            success: '#10B981', // Emerald 500
+                            warning: '#F59E0B'  // Amber 500
+                        }
+                    },
+                    boxShadow: {
+                        'solid-sm': '4px 4px 0px 0px rgba(15, 23, 42, 1)',
+                        'solid': '6px 6px 0px 0px rgba(15, 23, 42, 1)',
+                        'solid-lg': '8px 8px 0px 0px rgba(15, 23, 42, 1)',
+                        'solid-primary': '6px 6px 0px 0px rgba(59, 130, 246, 1)',
+                        'solid-blue': '4px 4px 0px 0px rgba(29, 78, 216, 1)',
+                        'solid-white': '6px 6px 0px 0px rgba(255, 255, 255, 1)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #E2E8F0; /* Slate 200 */
+            color: #0F172A;
+        }
+
+        /* Neobrutalism UI Styling */
+        .neo-card {
+            background-color: white;
+            border: 3px solid #0F172A;
+            border-radius: 16px;
+            box-shadow: 8px 8px 0px 0px rgba(15, 23, 42, 1);
+            transition: all 0.2s ease-in-out;
+        }
+
+        .neo-input {
+            background-color: #F8FAFC;
+            border: 3px solid #0F172A;
+            border-radius: 12px;
+            box-shadow: 4px 4px 0px 0px rgba(15, 23, 42, 1);
+            transition: all 0.2s ease;
+        }
+
+        .neo-input:focus {
+            outline: none;
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px 0px rgba(15, 23, 42, 1);
+            background-color: white;
+        }
+
+        .neo-button {
+            background-color: #3B82F6;
+            color: white;
+            border: 3px solid #0F172A;
+            border-radius: 12px;
+            box-shadow: 6px 6px 0px 0px rgba(15, 23, 42, 1);
+            transition: all 0.15s ease-in-out;
+            font-weight: 700;
+        }
+
+        .neo-button:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 8px 8px 0px 0px rgba(15, 23, 42, 1);
+        }
+
+        .neo-button:active {
+            transform: translate(4px, 4px);
+            box-shadow: 2px 2px 0px 0px rgba(15, 23, 42, 1);
+        }
+
+        .neo-badge {
+            border: 2px solid #0F172A;
+            box-shadow: 3px 3px 0px 0px rgba(15, 23, 42, 1);
+            border-radius: 9999px;
+            font-weight: 700;
+        }
+
+        .tip-card {
+            background-color: #F8FAFC;
+            border: 2px solid #0F172A;
+            border-radius: 12px;
+            box-shadow: 4px 4px 0px 0px rgba(15, 23, 42, 1);
+        }
+
+        /* Hide Number Input Arrows */
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+
+        /* Animations */
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(10px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        .animate-pop {
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+        }
+
+        /* Custom Progress Circle */
+        .score-circle-bg { stroke: #E2E8F0; }
+        .score-circle-progress {
+            stroke: #0F172A;
+            transition: stroke-dashoffset 1.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+        
+        .bg-pattern {
+            background-image: radial-gradient(#CBD5E1 2px, transparent 2px);
+            background-size: 24px 24px;
+            transition: background-color 0.5s ease;
+        }
+
+        /* Dark Mode Classes */
+        body.dark-mode {
+            background-color: #0F172A; /* Slate 900 */
+        }
+        body.dark-mode .bg-pattern {
+            background-image: radial-gradient(#334155 1.5px, transparent 1.5px); /* Softer pattern */
+        }
+        body.dark-mode .text-brand-black { color: #F8FAFC !important; }
+        body.dark-mode .text-brand-gray { color: #94A3B8 !important; } /* Lighter gray for better contrast */
+        body.dark-mode .border-brand-black { border-color: #F8FAFC !important; }
+        body.dark-mode .shadow-solid-sm { box-shadow: 4px 4px 0px 0px rgba(248, 250, 252, 1) !important; }
+        
+        body.dark-mode .bg-white { background-color: #1E293B !important; } /* Slate 800 */
+        
+        /* Card in Dark Mode */
+        body.dark-mode .neo-card {
+            background-color: #1E293B; /* Slightly lighter than bg */
+            border-color: #F8FAFC;
+            box-shadow: 8px 8px 0px 0px rgba(248, 250, 252, 1);
+        }
+        
+        /* Inputs in Dark Mode */
+        body.dark-mode .neo-input {
+            background-color: #334155; /* Slate 700 - clearly visible against Slate 800 card */
+            border-color: #1E293B; /* Subtle border but relies on shadow */
+            border: 3px solid #94A3B8; /* distinct border */
+            color: #F8FAFC;
+            box-shadow: 4px 4px 0px 0px rgba(248, 250, 252, 1);
+        }
+        body.dark-mode .neo-input:focus {
+            background-color: #475569; /* Slate 600 */
+            border-color: #F8FAFC;
+            box-shadow: 2px 2px 0px 0px rgba(248, 250, 252, 1);
+        }
+        body.dark-mode .neo-input::placeholder { color: #CBD5E1; opacity: 0.7; }
+        /* Buttons */
+        body.dark-mode .neo-button {
+            border-color: #F8FAFC;
+            box-shadow: 6px 6px 0px 0px rgba(248, 250, 252, 1);
+        }
+        body.dark-mode .neo-button:hover { box-shadow: 8px 8px 0px 0px rgba(248, 250, 252, 1); }
+        body.dark-mode .neo-button:active { box-shadow: 2px 2px 0px 0px rgba(248, 250, 252, 1); }
+        
+        /* Badges & Scores */
+        body.dark-mode .neo-badge {
+            border-color: #F8FAFC;
+            box-shadow: 3px 3px 0px 0px rgba(248, 250, 252, 1);
+        }
+        body.dark-mode .score-circle-bg { stroke: #334155; }
+        body.dark-mode .score-circle-progress { stroke: #F8FAFC; }
+        
+        /* Specific Result Cards */
+        body.dark-mode .bg-impact-card { background-color: #451A03 !important; }
+        body.dark-mode .bg-action-card { background-color: #064E3B !important; }
+        body.dark-mode .bg-brand-warning.text-brand-black { background-color: #F59E0B; color: #0F172A !important; }
+        body.dark-mode .text-slate-500 { color: #94A3B8; }
+        
+        /* Specific Text Fixes */
+        body.dark-mode header .bg-white span { color: #0F172A !important; } /* KEEP 'SLEEP MONITOR' badge text black inside the white box */
+        body.dark-mode header .bg-white.text-brand-black { color: #0F172A !important; }
+        
+        body.dark-mode .tip-card {
+            background-color: #0F172A;
+            border-color: #F8FAFC;
+            box-shadow: 4px 4px 0px 0px rgba(248, 250, 252, 1);
+        }
+        body.dark-mode .tip-card .text-brand-black { color: #F8FAFC; }
+        body.dark-mode .tip-card.warning-tip {
+            background-color: #450A0A !important; /* Very dark red */
+            border-color: #FECACA !important;
+        }
+        body.dark-mode .tip-card.warning-tip .text-brand-black {
+            color: #FECACA !important; /* Light red text */
+        }
+        body.dark-mode .text-brand-black.font-black {
+            color: #0F172A !important; /* Keep the highlighted name text black since its bg is blue */
+        }
+    </style>
+</head>
+<body class="bg-pattern min-h-screen font-sans selection:bg-brand-primary selection:text-white">
+
+    <div class="max-w-4xl mx-auto px-4 py-12 md:py-20 flex flex-col items-center">
+        
+        <!-- Header Section -->
+        <header class="text-center mb-12 animate-pop" style="animation-delay: 0.1s;">
+            <div class="inline-block bg-white border-4 border-brand-black rounded-full px-6 py-2 mb-6 shadow-solid-sm transform -rotate-2 hover:rotate-0 transition-transform cursor-default">
+                <span class="text-xl font-bold tracking-widest uppercase">SLEEP MONITOR</span>
+            </div>
+            <h1 class="text-5xl md:text-7xl font-extrabold text-brand-black leading-tight mb-4 tracking-tight transition-colors duration-500" id="mainHeading">
+                Bagaimana <br><span id="darkModeToggle" class="text-brand-primary underline decoration-8 underline-offset-8 cursor-pointer hover:opacity-80 transition-opacity" title="Klik untuk mode gelap">Tidurmu</span> Semalam?
+            </h1>
+            <p class="text-xl text-brand-gray font-medium max-w-xl mx-auto mt-6">
+                Ketahui kualitas istirahatmu dengan analisis akurat. Tidak ada basa-basi, hanya data nyata.
+            </p>
+        </header>
+
+        <div class="w-full max-w-md w-full relative z-10">
+            
+            <!-- Input Form -->
+            <div class="neo-card p-8 mb-12 animate-pop" style="animation-delay: 0.2s;">
+                <form id="sleepForm" class="space-y-6">
+                    <div class="space-y-4">
+                        <div>
+                            <label for="name" class="block text-lg font-bold text-brand-black mb-2">Nama Kamu</label>
+                            <input
+                                type="text"
+                                id="name"
+                                name="name"
+                                required
+                                placeholder="Masukkan Nama Anda"
+                                class="neo-input w-full px-5 py-4 text-lg text-brand-black placeholder-slate-400"
+                            >
+                        </div>
+
+                        <div>
+                            <label for="hours" class="block text-lg font-bold text-brand-black mb-2">Durasi Tidur <span class="text-slate-500 text-base font-medium">(Jam)</span></label>
+                            <input
+                                type="number"
+                                id="hours"
+                                name="hours"
+                                required
+                                min="0"
+                                max="24"
+                                step="0.5"
+                                placeholder="8"
+                                class="neo-input w-full px-5 py-4 text-lg text-brand-black text-center text-3xl font-bold placeholder-slate-300"
+                            >
+                        </div>
+                    </div>
+
+                    <button
+                        type="submit"
+                        id="submitBtn"
+                        class="neo-button w-full py-4 text-xl flex items-center justify-center gap-3 mt-4"
+                    >
+                        <span class="text-2xl">⚡</span>
+                        ANALISIS SEKARANG
+                    </button>
+                </form>
+            </div>
+
+            <!-- Loading State (Hidden) -->
+            <div id="loadingState" class="hidden text-center py-12">
+                <div class="inline-block border-4 border-brand-black rounded-full p-4 mb-4 animate-spin shadow-solid-sm bg-white">
+                    <div class="w-8 h-8 bg-brand-primary rounded-full"></div>
+                </div>
+                <h3 class="text-2xl font-bold text-brand-black mt-4">Memproses Data...</h3>
+            </div>
+
+        </div>
+
+        <!-- Result Section (Hidden) -->
+        <div id="resultSection" class="hidden w-full max-w-4xl grid grid-cols-1 md:grid-cols-12 gap-8 mt-4 pb-20">
+            
+            <!-- Score & Category Panel (Left/Top) -->
+            <div class="md:col-span-5 flex flex-col gap-6">
+                <!-- Score Card -->
+                <div class="neo-card bg-brand-primary border-brand-black p-8 text-center flex flex-col items-center justify-center h-full animate-pop" style="animation-delay: 0.1s;">
+                    <h3 class="text-2xl font-black text-white mb-6 uppercase tracking-widest border-b-4 border-brand-black/20 pb-2 inline-block">Sleep Score</h3>
+                    
+                    <!-- SVG Circle Progress -->
+                    <div class="relative w-48 h-48 my-4 flex items-center justify-center bg-white rounded-full border-4 border-brand-black shadow-solid-sm mx-auto">
+                        <svg class="w-full h-full transform -rotate-90 absolute top-0 left-0 p-2" viewBox="0 0 100 100">
+                            <!-- Background Circle -->
+                            <circle class="score-circle-bg" stroke-width="8" fill="transparent" r="40" cx="50" cy="50" />
+                            <!-- Progress Circle -->
+                            <circle id="scoreCircle" class="score-circle-progress" stroke-width="8" stroke-linecap="round" fill="transparent" r="40" cx="50" cy="50" stroke-dasharray="251.2" stroke-dashoffset="251.2" />
+                        </svg>
+                        <div class="z-10 flex flex-col items-center justify-center leading-none">
+                            <span id="scoreValue" class="text-6xl font-black text-brand-black">0</span>
+                            <span class="text-lg font-bold text-slate-500 uppercase mt-1">/ 100</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Category Card -->
+                <div class="neo-card p-6 text-center animate-pop" style="animation-delay: 0.2s;">
+                    <p class="text-slate-500 font-bold uppercase text-sm mb-3">Status Saat Ini</p>
+                    <div id="categoryBadgeWrapper" class="inline-block">
+                        <div id="categoryBadge" class="neo-badge px-6 py-3 text-xl inline-flex items-center gap-2 bg-brand-warning text-brand-black">
+                            <span id="categoryEmoji">🤔</span>
+                            <span id="categoryText">Menghitung...</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Details Panel (Right/Bottom) -->
+            <div class="md:col-span-7 flex flex-col gap-6">
+                
+                <!-- Description Card -->
+                <div class="neo-card p-8 bg-white animate-pop" style="animation-delay: 0.3s;">
+                    <div class="inline-block bg-brand-black text-white px-4 py-1 rounded font-bold uppercase text-sm mb-4 transform -rotate-1">Evaluasi</div>
+                    <p id="description" class="text-xl font-medium text-brand-black leading-relaxed"></p>
+                </div>
+
+                <!-- Impact Card -->
+                <div class="neo-card p-8 bg-[#FEF3C7] bg-impact-card animate-pop" style="animation-delay: 0.4s;">
+                    <div class="inline-block bg-brand-warning text-brand-black border-2 border-brand-black px-4 py-1 rounded font-bold uppercase text-sm mb-4 transform rotate-1">Dampak Medis</div>
+                    <p id="healthImpact" class="text-lg font-medium text-brand-gray leading-relaxed"></p>
+                </div>
+
+                <!-- Recommendations & Tips -->
+                <div class="neo-card p-8 bg-[#F0FDF4] bg-action-card animate-pop" style="animation-delay: 0.5s;">
+                    <div class="inline-block bg-brand-success text-white border-2 border-brand-black px-4 py-1 rounded font-bold uppercase text-sm mb-4">Tindakan</div>
+                    <p id="recommendation" class="text-lg font-bold text-brand-black mb-6"></p>
+                    
+                    <div class="space-y-3" id="tipsList">
+                        <!-- Tips injected here via JS -->
+                    </div>
+                </div>
+            </div>
+            
+        </div>
+
+        <!-- Error Message (Hidden) -->
+        <div id="errorMessage" class="hidden w-full max-w-md mt-6">
+            <div class="neo-card bg-brand-danger p-6 text-center text-white">
+                <span class="text-4xl block mb-2">🚨</span>
+                <h3 class="text-xl font-bold mb-1">Terjadi Kesalahan!</h3>
+                <p id="errorText" class="font-medium"></p>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Form submission logic
+        document.getElementById('sleepForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById('name').value.trim();
+            const hours = parseFloat(document.getElementById('hours').value);
+            const submitBtn = document.getElementById('submitBtn');
+            const resultSection = document.getElementById('resultSection');
+            const loadingState = document.getElementById('loadingState');
+            const errorMessage = document.getElementById('errorMessage');
+            const formContainer = this.closest('.neo-card');
+
+            if (!name || isNaN(hours)) return;
+
+            // UI State updates
+            formContainer.classList.add('hidden');
+            loadingState.classList.remove('hidden');
+            resultSection.classList.add('hidden');
+            errorMessage.classList.add('hidden');
+
+            try {
+                // Simulate network delay for effect (optional, can be removed in production)
+                await new Promise(r => setTimeout(r, 800)); 
+
+                const response = await fetch('/log-sleep', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, hours })
+                });
+
+                if (!response.ok) {
+                    const errText = await response.text();
+                    throw new Error(errText || 'Gagal terhubung ke server');
+                }
+
+                const data = await response.json();
+                
+                // Hide loading, show results
+                loadingState.classList.add('hidden');
+                displayResults(data);
+                
+                // Show form again at bottom or keep hidden depending on preference. 
+                // Let's show it again for next input.
+                formContainer.classList.remove('hidden');
+
+            } catch (err) {
+                loadingState.classList.add('hidden');
+                formContainer.classList.remove('hidden');
+                errorMessage.classList.remove('hidden');
+                document.getElementById('errorText').textContent = err.message;
+            }
+        });
+
+        function displayResults(data) {
+            const resultSection = document.getElementById('resultSection');
+            
+            // Force re-trigger animations by removing and re-adding elements (cloning)
+            const newResultSection = resultSection.cloneNode(true);
+            resultSection.parentNode.replaceChild(newResultSection, resultSection);
+            
+            newResultSection.classList.remove('hidden');
+
+            // Apply Data to UI Elements
+            document.getElementById('description').innerHTML = data.description.replace(data.name, `<span class="font-black bg-brand-primary text-white px-2 py-0.5 rounded border border-brand-black mx-1">${data.name}</span>`);
+            document.getElementById('healthImpact').textContent = data.health_impact;
+            document.getElementById('recommendation').textContent = data.recommendation;
+
+            // Category Styling (Neobrutalism Solid Colors)
+            const badge = document.getElementById('categoryBadge');
+            const emoji = document.getElementById('categoryEmoji');
+            const catText = document.getElementById('categoryText');
+            
+            catText.textContent = data.category;
+            
+            // Reset classes
+            badge.className = 'neo-badge px-6 py-3 text-xl font-bold inline-flex items-center gap-3 transition-colors duration-500';
+
+            if (data.category === 'Tidur Ideal') {
+                badge.classList.add('bg-brand-success', 'text-white');
+                emoji.textContent = '🎯';
+            } else if (data.category === 'Kurang Tidur') {
+                badge.classList.add('bg-brand-danger', 'text-white');
+                emoji.textContent = '🔋'; // Low battery
+            } else {
+                badge.classList.add('bg-[#A855F7]', 'text-white'); // Solid Purple for Too Much
+                emoji.textContent = '🦥'; // Sloth
+            }
+
+            // Build Tips List
+            const tipsContainer = document.getElementById('tipsList');
+            tipsContainer.innerHTML = '';
+            data.tips.forEach((tip, idx) => {
+                const isWarning = tip.includes('⚠️');
+                const cleanTip = tip.replace('⚠️', '').replace('✅', '').trim();
+                const icon = isWarning ? '🚨' : (tip.includes('✅') ? '✨' : '👉');
+                
+                const tipEl = document.createElement('div');
+                tipEl.className = 'tip-card p-4 flex items-start gap-3';
+                if(isWarning) {
+                    tipEl.style.backgroundColor = '#FEE2E2'; // red-100
+                    tipEl.style.borderColor = '#EF4444'; 
+                    tipEl.classList.add('warning-tip');
+                }
+                
+                tipEl.innerHTML = `
+                    <span class="text-xl shrink-0 mt-0.5">${icon}</span>
+                    <span class="font-semibold text-brand-black">${cleanTip}</span>
+                `;
+                tipsContainer.appendChild(tipEl);
+            });
+
+            // Delay score animation slightly so elements render first
+            setTimeout(() => {
+                animateScore(data.sleep_score);
+                // Scroll into view
+                newResultSection.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 100);
+        }
+
+        function animateScore(targetScore) {
+            const scoreValue = document.getElementById('scoreValue');
+            const scoreCircle = document.getElementById('scoreCircle');
+            const circumference = 2 * Math.PI * 40; // 2 * pi * r (r=40 from svg) = ~251.2
+            let currentTemp = 0;
+
+            // Reset circle dash array just to be sure
+            scoreCircle.style.strokeDasharray = circumference;
+            scoreCircle.style.strokeDashoffset = circumference;
+            // Force reflow
+            void scoreCircle.offsetWidth;
+
+            // Score Number Counter setup
+            const duration = 1500; // 1.5s total animation time
+            const steps = 60; // 60 updates per second roughly
+            const intervalTime = duration / steps;
+            const increment = targetScore / steps;
+
+            const counterInterval = setInterval(() => {
+                currentTemp += increment;
+                if (currentTemp >= targetScore) {
+                    currentTemp = targetScore;
+                    clearInterval(counterInterval);
+                }
+                scoreValue.textContent = Math.round(currentTemp);
+            }, intervalTime);
+
+            // Circle fill animation setup
+            // offset = circumference - (percent / 100) * circumference
+            const offset = circumference - ((targetScore / 100) * circumference);
+            scoreCircle.style.strokeDashoffset = offset;
+            
+            // Dynamic color for circle based on score
+            if (targetScore >= 80) {
+                scoreCircle.style.stroke = '#10B981'; // Success Green
+            } else if (targetScore >= 50) {
+                scoreCircle.style.stroke = '#F59E0B'; // Warning Amber
+            } else {
+                scoreCircle.style.stroke = '#EF4444'; // Danger Red
+            }
+        }
+
+        // Dark Mode Toggle Logic
+        document.getElementById('darkModeToggle').addEventListener('click', function() {
+            document.body.classList.toggle('dark-mode');
+            
+            // Add a subtle rotation animation to the text when clicked
+            this.style.transform = 'scale(1.1) rotate(-2deg)';
+            this.style.display = 'inline-block';
+            this.style.transition = 'transform 0.2s';
+            
+            setTimeout(() => {
+                this.style.transform = 'scale(1) rotate(0deg)';
+            }, 200);
+        });
+    </script>
+</body>
+</html>
